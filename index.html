@@ -1092,6 +1092,11 @@ window.NEXORA_CONFIG = {
   /* CRM / form endpoint that receives registrations and messages.
      Works with HubSpot / Zoho / Salesforce web-to-lead, Zapier or Make webhooks, Formspree, etc.
      Leave empty to show the thank-you message without sending anything (preview mode). */
+  /* "Your Next Move" form: every registration is emailed here (via FormSubmit.co, free, no account).
+     The very first time it is used, FormSubmit sends an activation email to this address — click "Activate Form" once. */
+  formEmail: "nexoragroup2005@gmail.com",
+  /* Automatic reply sent to the person who filled in the form */
+  formAutoReply: "Thank you for registering your interest with Nexora Group. Your response has been sent successfully, and a member of the Nexora team will be in touch with you shortly. Kind regards, Nexora Group, Larnaca, Cyprus. Phone / WhatsApp: +357 94 344903",
   crmEndpoint: "",
   crmFormat: "json",            /* "json" or "form" — use what your CRM expects */
   /* Social media — paste the official profile links */
@@ -2447,6 +2452,7 @@ go();['loadedmetadata','loadeddata','canplay'].forEach(function(e){v.addEventLis
     sending:['Sending…','جارٍ الإرسال…'],
     okReg:['Thank you. Our team will contact you shortly.','شكراً لك. سيتواصل معك فريقنا قريباً.'],
     okMsg:['Message sent. We’ll get back to you within one business day.','تم إرسال رسالتك. سنعاود التواصل معك خلال يوم عمل واحد.'],
+    sentReg:['Thank you — your details have been sent. A confirmation is on its way to your email, and the Nexora team will be in touch shortly.',''],
     err:['Sorry, something went wrong. Please try again or message us on WhatsApp.','عذراً، حدث خطأ. يُرجى المحاولة مرة أخرى أو مراسلتنا عبر واتساب.'],
     fix:['Please complete the highlighted fields.','يُرجى إكمال الحقول المحددة.'],
     inv:['The investor portal is not open yet. Registered investors will receive their login details from our team.','بوابة المستثمرين غير متاحة بعد. سيحصل المستثمرون المسجلون على بيانات الدخول من فريقنا.']
@@ -2476,6 +2482,16 @@ go();['loadedmetadata','loadeddata','canplay'].forEach(function(e){v.addEventLis
     delete data.website;
     data.form=kind; data.language=ar()?'ar':'en'; data.page=location.href.split('#')[0]; data.submitted_at=new Date().toISOString();
     var q=new URLSearchParams(location.search); ['utm_source','utm_medium','utm_campaign'].forEach(function(k){ if(q.get(k)) data[k]=q.get(k); });
+    if(kind==='registration' && C.formEmail){          /* email it to Nexora + automatic reply to the visitor */
+      var back=location.href.split('#')[0].split('?')[0]+'?sent=registration#next-move';
+      var fields={'Full Name':data.name||'','Country of Residence':data.country||'','Phone / WhatsApp':data.phone||'','email':data.email||'',
+        '_subject':'New registration of interest — '+(data.name||'Nexora website'),'_template':'table','_replyto':data.email||'',
+        '_autoresponse':C.formAutoReply||'','_next':back,'Submitted from':data.page};
+      ['utm_source','utm_medium','utm_campaign'].forEach(function(k){ if(data[k]) fields[k]=data[k]; });
+      var pf=document.createElement('form'); pf.method='POST'; pf.action='https://formsubmit.co/'+String(C.formEmail).trim(); pf.style.display='none';
+      Object.keys(fields).forEach(function(k){ var i=document.createElement('input'); i.type='hidden'; i.name=k; i.value=fields[k]; pf.appendChild(i); });
+      document.body.appendChild(pf); f.classList.add('is-sending'); m.textContent=tx('sending'); pf.submit(); return;
+    }
     var btn=f.querySelector('button[type=submit]'); f.classList.add('is-sending'); m.textContent=tx('sending');
     try{
       if(C.crmEndpoint){
@@ -2493,6 +2509,11 @@ go();['loadedmetadata','loadeddata','canplay'].forEach(function(e){v.addEventLis
     f.addEventListener('submit',function(e){ e.preventDefault(); send(f,p[1]); });
     f.addEventListener('input',function(e){ var l=e.target.closest('.f2,.field'); if(l&&e.target.checkValidity()) l.classList.remove('bad'); }); });
   window.formSent=function(){ return false; };
+  /* back from sending: show the thank-you message under the form */
+  try{ var qs=new URLSearchParams(location.search);
+    if(qs.get('sent')==='registration' && reg){ var mm=msgEl(reg); mm.className='form-msg ok'; mm.textContent=tx('sentReg');
+      history.replaceState(null,'',location.pathname+'#next-move');
+      setTimeout(function(){ var s=document.getElementById('next-move'); if(s) s.scrollIntoView(); },350); } }catch(e){}
 })();
 </script>
 
