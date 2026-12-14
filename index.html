@@ -1097,7 +1097,9 @@ window.NEXORA_CONFIG = {
   formEmail: "nexoragroup2005@gmail.com",
   /* Automatic reply sent to the person who filled in the form */
   formAutoReply: "Thank you for registering your interest with Nexora Group. Your response has been sent successfully, and a member of the Nexora team will be in touch with you shortly. Kind regards, Nexora Group, Larnaca, Cyprus. Phone / WhatsApp: +357 94 344903",
-  crmEndpoint: "https://formsubmit.co/ajax/nexoragroup2005@gmail.com",
+  /* Web3Forms access key (free, 250 submissions/month). Both website forms are emailed to the address this key was created for. */
+  web3formsKey: "6285d9b0-6b54-44c1-b973-ba4809d4f36f",
+  crmEndpoint: "",
   crmFormat: "json",            /* "json" or "form" — use what your CRM expects */
   /* Social media — paste the official profile links */
   social: { facebook: "https://www.facebook.com/profile.php?id=61597184916701", instagram: "https://www.instagram.com/nexoragroup2005/", youtube: "https://www.youtube.com/@NexoraGroup-b3c", tiktok: "" /* paste the TikTok profile link here when ready */ },
@@ -2470,6 +2472,47 @@ go();['loadedmetadata','loadeddata','canplay'].forEach(function(e){v.addEventLis
   function addHoneypot(f){ if(f.querySelector('.hp')) return; var i=document.createElement('input'); i.type='text'; i.name='website'; i.tabIndex=-1; i.autocomplete='off'; i.className='hp'; i.setAttribute('aria-hidden','true'); f.appendChild(i); }
   function validate(f){ var ok=true; f.querySelectorAll('input,select,textarea').forEach(function(el){ var lab=el.closest('.f2,.field'); if(!lab) return;
       var bad=!el.checkValidity(); lab.classList.toggle('bad',bad); if(bad) ok=false; }); return ok; }
+  /* Thank-you popup shown after a form is sent */
+  function showSent(isReg){
+    var A=ar();
+    var t=A?'تم الإرسال بنجاح':'Message Sent';
+    var b=isReg
+      ? (A?'شكراً لتسجيل اهتمامك بمجموعة نكسورا. سيتواصل معك أحد أعضاء فريقنا قريباً.':'Thank you for registering your interest with Nexora Group. A member of our team will contact you shortly.')
+      : (A?'شكراً لتواصلك معنا. سنعاود التواصل معك خلال يوم عمل واحد.':'Thank you for contacting Nexora Group. We will get back to you within one business day.');
+    var c=A?'إغلاق':'Close';
+    if(!document.getElementById('nx-sent-css')){
+      var st=document.createElement('style'); st.id='nx-sent-css';
+      st.textContent='.nx-sent{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(10,14,19,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .3s ease}'
+        +'.nx-sent.on{opacity:1}'
+        +'.nx-sent-box{position:relative;width:100%;max-width:420px;background:#121c26;border:1px solid rgba(201,163,106,.45);border-radius:6px;padding:40px 32px 32px;text-align:center;color:#f3ede5;font-family:var(--sans);box-shadow:0 30px 80px rgba(0,0,0,.5);transform:translateY(14px);transition:transform .3s ease}'
+        +'.nx-sent.on .nx-sent-box{transform:none}'
+        +'.nx-sent-ic{width:58px;height:58px;margin:0 auto 18px;border-radius:50%;border:1.5px solid #c9a36a;display:flex;align-items:center;justify-content:center}'
+        +'.nx-sent-ic svg{width:26px;height:26px;stroke:#e9c289;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'
+        +'.nx-sent h3{margin:0 0 12px;font-family:var(--serif);font-weight:400;font-size:28px;color:#fff}'
+        +'.nx-sent p{margin:0 0 26px;font-size:14px;line-height:1.7;color:rgba(243,237,229,.82)}'
+        +'.nx-sent-btn{display:inline-block;min-width:150px;padding:13px 28px;border:0;border-radius:2px;background:#c9a36a;color:#14171b;font-family:var(--sans);font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}'
+        +'.nx-sent-btn:hover{background:#e9c289}'
+        +'.nx-sent-x{position:absolute;top:10px;right:14px;background:none;border:0;color:rgba(243,237,229,.6);font-size:26px;line-height:1;cursor:pointer}'
+        +'[dir=rtl] .nx-sent-x,.nx-sent[dir=rtl] .nx-sent-x{right:auto;left:14px}';
+      document.head.appendChild(st);
+    }
+    var old=document.querySelector('.nx-sent'); if(old) old.remove();
+    var o=document.createElement('div'); o.className='nx-sent'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-labelledby','nx-sent-t');
+    if(A) o.setAttribute('dir','rtl');
+    o.innerHTML='<div class="nx-sent-box"><button type="button" class="nx-sent-x" aria-label="'+c+'">&times;</button>'
+      +'<div class="nx-sent-ic"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'
+      +'<h3 id="nx-sent-t"></h3><p></p><button type="button" class="nx-sent-btn"></button></div>';
+    o.querySelector('h3').textContent=t; o.querySelector('p').textContent=b; o.querySelector('.nx-sent-btn').textContent=c;
+    var prev=document.activeElement;
+    function close(){ o.classList.remove('on'); document.removeEventListener('keydown',esc); setTimeout(function(){ o.remove(); },300); if(prev&&prev.focus) try{prev.focus();}catch(e){} }
+    function esc(e){ if(e.key==='Escape') close(); }
+    o.addEventListener('click',function(e){ if(e.target===o) close(); });
+    o.querySelector('.nx-sent-x').addEventListener('click',close);
+    o.querySelector('.nx-sent-btn').addEventListener('click',close);
+    document.addEventListener('keydown',esc);
+    document.body.appendChild(o);
+    requestAnimationFrame(function(){ o.classList.add('on'); o.querySelector('.nx-sent-btn').focus(); });
+  }
   async function send(f,kind){
     var m=msgEl(f); m.className='form-msg';
     if(!validate(f)){ m.textContent=tx('fix'); m.classList.add('err'); var b=f.querySelector('.bad input,.bad select,.bad textarea'); b&&b.focus(); return; }
@@ -2482,6 +2525,30 @@ go();['loadedmetadata','loadeddata','canplay'].forEach(function(e){v.addEventLis
     delete data.website;
     data.form=kind; data.language=ar()?'ar':'en'; data.page=location.href.split('#')[0]; data.submitted_at=new Date().toISOString();
     var q=new URLSearchParams(location.search); ['utm_source','utm_medium','utm_campaign'].forEach(function(k){ if(q.get(k)) data[k]=q.get(k); });
+    if(C.web3formsKey && (kind==='registration' || kind==='contact')){   /* email it to Nexora via Web3Forms */
+      var isReg=(kind==='registration');
+      var payload={access_key:C.web3formsKey,
+        subject:(isReg?'New registration of interest — ':'New website enquiry — ')+(data.name||'Nexora website'),
+        from_name:'Nexora Group website', replyto:data.email||'',
+        'Form':isReg?'Your Next Move (registration)':'Contact form',
+        'Full Name':data.name||'','Email':data.email||'','Phone / WhatsApp':data.phone||''};
+      if(data.country) payload['Country of Residence']=data.country;
+      if(data.interest) payload['Interested in']=data.interest;
+      if(data.message) payload['Message']=data.message;
+      payload['Language']=data.language; payload['Submitted from']=data.page;
+      ['utm_source','utm_medium','utm_campaign'].forEach(function(k){ if(data[k]) payload[k]=data[k]; });
+      f.classList.add('is-sending'); m.textContent=tx('sending');
+      try{
+        var w=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)});
+        var wj={}; try{ wj=await w.json(); }catch(e){}
+        if(!w.ok || wj.success===false) throw new Error((wj&&wj.message)||('HTTP '+w.status));
+        m.textContent=tx(isReg?'okReg':'okMsg'); m.classList.add('ok'); f.reset();
+        f.querySelectorAll('.bad').forEach(function(x){ x.classList.remove('bad'); });
+        showSent(isReg);
+      }catch(err){ console.warn('[Nexora] form error',err); m.textContent=tx('err'); m.classList.add('err'); }
+      finally{ f.classList.remove('is-sending'); }
+      return;
+    }
     if(kind==='registration' && C.formEmail){          /* email it to Nexora + automatic reply to the visitor */
       var back=location.href.split('#')[0].split('?')[0]+'?sent=registration#next-move';
       var fields={'Full Name':data.name||'','Country of Residence':data.country||'','Phone / WhatsApp':data.phone||'','email':data.email||'',
